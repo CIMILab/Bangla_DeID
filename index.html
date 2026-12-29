@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy-Preserving On-Device De-identification and Code-Mixed Medicine Recognition for Bengali Health Reports with Quantized Encoders</title>
+<meta name="description" content="Offline de-identification of Bengali, English and code-mixed health reports on a phone: format rules, script-routed PII encoders, medicine protection and hardware-independent quantization. Web app, code and results.">
+<meta name="keywords" content="de-identification, Bengali NLP, code-mixed named entity recognition, on-device inference, INT8 quantization, ONNX, mobile health">
+<meta property="og:title" content="Privacy-Preserving On-Device De-identification and Code-Mixed Medicine Recognition for Bengali Health Reports with Quantized Encoders">
+<meta property="og:description" content="Hide personal details on the device, keep the medicines, and test the compressed models on the phone itself.">
+<meta property="og:image" content="https://cimilab.github.io/Bangla_DeID/assets/video/poster.jpg">
+<meta name="theme-color" content="#0F766E">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body id="top">
+
+<nav class="nav" aria-label="Sections">
+  <div class="nav-in">
+    <a class="brand" href="#top"><img src="assets/logo.svg" width="30" height="30" alt=""><span>BanglaDeID</span></a>
+    <div class="links">
+      <a href="#video">Video</a><a href="#abstract">Abstract</a><a href="#overview">Pipeline</a><a href="#method">Method</a><a href="#results">Results</a>
+      <a href="#demo">Live demo</a><a href="#products">Apps</a><a href="#limits">Limits</a><a href="#citation">Citation</a>
+    </div>
+    <button class="theme" id="theme" aria-label="Toggle dark mode" title="Toggle dark mode">☾</button>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="brandline">Bangla<span>DeID</span></p>
+    <p class="kicker">IEEE ICEEICT 2027 · conditionally accepted, final version in preparation</p>
+    <h1>Privacy-Preserving On-Device De-identification and Code-Mixed Medicine Recognition for Bengali Health Reports with Quantized Encoders</h1>
+    <p class="authors"><b>Samrat Kumar Dey</b><sup>1</sup> &nbsp;·&nbsp; <b>Arpita Howlader</b><sup>2</sup></p>
+    <p class="affil"><sup>1</sup>School of Science and Technology, Bangladesh Open University, Gazipur 1705, Bangladesh · <a href="mailto:samrat.sst@bou.ac.bd">samrat.sst@bou.ac.bd</a><br>
+      <sup>2</sup>Faculty of Computer Science and Engineering, Patuakhali Science and Technology University, Dumki 8602, Bangladesh · <a href="mailto:arpita.cse@pstu.ac.bd">arpita.cse@pstu.ac.bd</a></p>
+    <p class="lede">Bengali speakers often receive health reports in English or in code-mixed Bengali–English. Sending them to a cloud service exposes names, phone numbers and diagnoses.
+      This work hides the personal details <b>on the device</b>, keeps the <b>medicines and laboratory values</b> readable, and checks that the compressed models still work <b>on the phone itself</b>.</p>
+    <div class="buttons">
+      <a class="btn accent" href="#video">▶ Watch the 57-second video</a>
+      <a class="btn" href="#demo">Try the live demo</a>
+      <a class="btn" href="app/">Open the web app</a>
+      <a class="btn" href="code.zip">Download the code</a>
+      <a class="btn ghost" href="https://github.com/CIMILab/Bangla_DeID">GitHub</a>
+    </div>
+    <div class="counters">
+      <div class="ctr"><b data-count="0" data-dec="1" data-suffix="%">0.0%</b><span>identifier leak on two test sets<br><small>synthetic identifiers; 0.75% for names inside sentences</small></span></div>
+      <div class="ctr"><b data-count="6.9" data-dec="1" data-suffix="%">6.9%</b><span>clinical spans touched, real text<br><small>36.9% without medicine protection</small></span></div>
+      <div class="ctr"><b data-count="81" data-suffix="%">81%</b><span>Bengali-script medicine recall<br><small>below 10% before fine-tuning</small></span></div>
+      <div class="ctr"><b data-count="1097">1,097</b><span>of 1,100 documents identical<br><small>phone vs. server output</small></span></div>
+      <div class="ctr"><b data-count="262" data-suffix=" ms">262 ms</b><span>per report on a phone<br><small>median, Galaxy S23 Ultra</small></span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="wrap" id="video">
+  <h2>From data to explanation in 57 seconds</h2>
+  <p class="sub">A silent explainer that follows one synthetic report through the whole pipeline. Select a chapter to jump to it.</p>
+  <div class="vwrap"><video id="vid" controls muted playsinline preload="metadata" poster="assets/video/poster.jpg" aria-label="57-second silent explainer with on-screen text"><source src="assets/video/bangladeid_explainer.mp4" type="video/mp4"></video>
+    <div class="chaps" role="group" aria-label="Video chapters">
+      <button data-a="0" data-b="5"><i>?</i>The problem</button><button data-a="5" data-b="13.2"><i>1</i>Data, models</button><button data-a="13.2" data-b="22.6"><i>1</i>Compression</button><button data-a="22.6" data-b="27.2"><i>2</i>Read</button>
+      <button data-a="27.2" data-b="37.2"><i>3</i>Protect</button><button data-a="37.2" data-b="43.6"><i>4</i>Flag</button><button data-a="43.6" data-b="49.6"><i>5</i>Explain</button><button data-a="49.6" data-b="57"><i>✓</i>Results</button></div></div>
+  <details><summary>Read the video as text</summary>
+    <p>A health report holds a name, a phone number, an address and more. Can a phone hide the person and keep the medicines, fully offline?</p>
+    <p><b>1 Develop.</b> Only open and synthetic data are used. Fine-tuning raises Bengali-script medicine recall from below 10% to 81%. Two identity detectors, one per language, work with format rules. 8-bit embedding tables reduce the detectors from 1,602 to 770 MB, and 16-bit English weights to 688 MB. With 8-bit matrix products, 1.0% of in-sentence names leaked on the server but 15.5% on the phone. With 8-bit embedding tables only, both leaked 0.75%.</p>
+    <p><b>2 Read.</b> The user types or pastes the text and checks it. The app has no network permission. <b>3 Protect.</b> Names, phones, IDs, dates and places become tags, while medicines, doses and lab rows stay visible. On test reports, the identifier leak fell from 10.3% to 0%. On real Bengali text, clinical spans touched fell from 36.9% to 6.9%.</p>
+    <p><b>4 Flag.</b> Rules compare each value with the range printed on the report. <b>5 Explain.</b> Fixed sentences in Bengali and English use only the checked values.</p>
+    <p><b>Results.</b> The phone and the server gave identical output on 1,097 of 1,100 documents, in a median of 262 ms per report. All identifiers are synthetic.</p></details>
+</section>
+
+<section class="wrap narrow" id="abstract">
+  <h2>Abstract</h2>
+  <p>Bengali speakers often receive laboratory reports and prescriptions in English or code-mixed Bengali–English, and sending them to cloud services exposes names, contact details and diagnoses. This paper presents an offline pipeline that removes personal identifiers from the typed text of such reports on a mobile device while keeping medicines and laboratory values. Format rules are combined with script-routed transformer encoders for personally identifiable information (PII), and spans found by a fine-tuned medicine tagger are protected from redaction. On held-out synthetic reports, the hybrid reduced the identifier leak rate from 10.3% to 0%, and on real Bengali text, medicine protection lowered clinical over-redaction from 36.9% to 6.9%. All identifiers are synthetic, so these rates describe a controlled test, not clinical use. Fine-tuning BanglishBERT raised Bengali-script medicine recall from below 10% to 81%, and 8-bit integer (INT8) export reduced the tagger to 106 MB with a 0.09-point micro-F1 loss on the same checkpoint (seed 42, 57.41 to 57.32). Dynamic INT8 quantization disabled the Bengali PII model's detection of unlabelled names, and INT8 matrix products in the English PII model raised in-sentence name leaks from 1.0% on an x86 server to 15.5% on a smartphone's ARM processor. Quantizing only the embedding tables removed both failures: the phone reproduced the server's output on 1,097 of 1,100 documents and processed a report in a median of 262 ms. Half-precision storage of the English model then reduced the PII models to 688 MB, within a 700 MB budget.</p>
+  <h3>Research questions and contributions</h3>
+  <div class="rq rq3">
+    <div class="card"><span class="tag">RQ1 → C1</span><b>Privacy</b><p>Can rules and small encoders de-identify code-mixed reports without removing medicines and lab values? A hybrid method with explicit clinical protection.</p></div>
+    <div class="card"><span class="tag">RQ2 → C2</span><b>Recognition</b><p>Does fine-tuning close the gap between Latin-script and Bengali-script medicine names? A 106 MB tagger evaluated by script.</p></div>
+    <div class="card"><span class="tag">RQ3 → C3</span><b>Compression</b><p>Do quantized encoders behave the same across languages and processors? An analysis on server and phone, and a remedy that fits 700 MB.</p></div>
+  </div>
+</section>
+
+<section class="band" id="overview">
+  <div class="wrap">
+    <h2>The pipeline, step by step</h2>
+    <p class="sub">Select a stage to see what happens to the text. The report and prescription are synthetic, and the hidden parts are the real output of the deployed configuration.</p>
+    <div class="pl card" id="pl"><div class="pl-steps" role="tablist" aria-label="Pipeline stages"></div><div class="pl-body" aria-live="polite"></div></div>
+    <figure class="fig wide"><img src="assets/figs/pipeline.svg" alt="Workflow in five stages: 1 model development on a GPU cluster (datasets, encoders, rules and templates, compression); 2 read; 3 protect with format rules and PII encoders while keeping medicines and lab rows; 4 flag by comparing values with the printed range; 5 explain with fixed templates." data-zoom>
+      <figcaption>Workflow. Models are developed and compressed on a server (1) and deployed in an offline pipeline (2–5). C1–C3 mark the contributions. Photo input by OCR is optional and was not evaluated in the paper. Tap to enlarge.</figcaption></figure>
+  </div>
+</section>
+
+<section class="wrap" id="method">
+  <h2>Data and method</h2>
+  <div class="grid2">
+    <div>
+      <p>No licensed or data-use-agreement corpora were used, and every personal identifier is synthetic. <b>Bangla-HealthNER</b> trains and tests the medicine tagger. <b>Synthetic reports</b> carry exact identifier positions. <b>Real text</b> from PMC-Patients and Bangla-HealthNER receives surrogate identifiers, and a stricter <b>in-sentence set</b> hides one unlabelled name inside a sentence.</p>
+      <div class="tbl" data-table="data"></div>
+    </div>
+    <figure class="fig"><img src="assets/figs/e0_script.svg" alt="Script of entity mentions in Bangla-HealthNER" data-zoom><figcaption>Script of gold mentions in Bangla-HealthNER. Most medicines are written in Latin script, but 37.6% are in Bengali script.</figcaption></figure>
+  </div>
+  <ol class="steps">
+    <li><b>Protect (C1).</b> Format rules are combined with OpenMed PII encoders, routed by script. Medicine, dosage and lab-row spans are subtracted from the model spans, never from the rule spans.</li>
+    <li><b>Recognize (C2).</b> Four encoders are fine-tuned on Bangla-HealthNER. BanglishBERT is exported as the medicine tagger.</li>
+    <li><b>Compress (C3).</b> Six quantization variants are compared per language on names that no rule can find, and the selected models are tested again on the phone.</li>
+  </ol>
+  <div class="tbl" data-table="impl"></div>
+</section>
+
+<section class="band" id="results">
+  <div class="wrap">
+    <h2>Results</h2>
+    <div class="subnav" role="tablist">
+      <button class="on" data-pane="r-deid">RQ1 · De-identification</button><button data-pane="r-ner">RQ2 · Medicine names</button>
+      <button data-pane="r-quant">RQ3 · Compression</button><button data-pane="r-phone">RQ3 · On the phone</button>
+    </div>
+    <div class="pane on" id="r-deid">
+      <div class="grid2">
+        <div><p>The PII models alone leaked 10.3% of identifiers on held-out reports, and the first rule set alone missed every name and date. Together they are complementary. On real Bengali posts the models also erased 36.9% of medicine and dosage spans. Protection with the fine-tuned tagger lowered this to 6.9% with <b>no observed leak</b> on either test set.</p>
+          <div class="toggle" data-for="deid"><button class="on" data-cols="all">Both</button><button data-cols="1,2">Held-out</button><button data-cols="3,4">Real text</button></div>
+          <div class="tbl" data-table="deid"></div></div>
+        <figure class="fig"><img src="assets/figs/privacy_tradeoff.svg" alt="Privacy and utility trade-off" data-zoom><figcaption>Thresholding the models alone moves along one curve. Rules and medicine protection move the system to the lower-left corner.</figcaption></figure>
+      </div>
+      <h3>How many medicine names stay readable?</h3>
+      <div class="tbl" data-table="hidden"></div>
+      <details><summary>PII models alone on the development set</summary><div class="tbl" data-table="e1"></div></details>
+    </div>
+    <div class="pane" id="r-ner">
+      <div class="grid2">
+        <div><p>Zero-shot clinical NER found 70–75% of Latin-script medicines but only 0–9% of Bengali-script ones. After fine-tuning, Bengali-script medicine recall reached <b>81–82%</b>. INT8 export of the seed-42 checkpoint cost 0.09 points of micro-F1 (57.41 to 57.32).</p>
+          <div class="tbl" data-table="ner"></div></div>
+        <figure class="fig"><img src="assets/figs/ner_bars.svg" alt="NER results" data-zoom><figcaption>Bangla-HealthNER test results (mean ± SD over three seeds). Dashed: published BanglishBERT score.</figcaption></figure>
+      </div>
+      <div class="grid2">
+        <figure class="fig"><img src="assets/figs/ner_confusion.svg" alt="Word-level confusion matrix of the medicine tagger" data-zoom><figcaption>Word-level confusion of the INT8 tagger (row %). Errors are mostly missed words.</figcaption></figure>
+        <div class="tbl" data-table="e18"></div>
+      </div>
+    </div>
+    <div class="pane" id="r-quant">
+      <div class="grid2">
+        <div><p>The English model tolerated full INT8 on the server, but the <b>Bengali model missed every unlabelled name</b>. Quantizing only the embedding table matched FP32 at half the size. Storing the remaining English weights as 16-bit floats brings both PII models to <b>688 MB</b>, within the 700 MB budget.</p></div>
+        <figure class="fig"><img src="assets/figs/quantization.svg" alt="Names missed by quantization variant" data-zoom><figcaption>Unlabelled names missed by the PII models alone (in-sentence test set, server).</figcaption></figure>
+      </div>
+      <div class="tbl" data-table="size"></div>
+    </div>
+    <div class="pane" id="r-phone">
+      <p><b>Test on the target device.</b> The first choice met every limit on the server (1.0% of in-sentence names leaked) but leaked <b>15.5%</b> on the phone. The cause points to INT8 matrix products, which run on different integer kernels on ARM and x86 processors. With embedding-only INT8 for both PII models, the phone matched the server's leak rate on every set.</p>
+      <div class="grid2"><div class="tbl" data-table="phone"></div><div class="tbl" data-table="phonespeed"></div></div>
+      <p class="mu small">Phone results were measured with the 770 MB models.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ PRODUCTS -->
+<section class="wrap" id="products">
+  <h2>Phone and web prototypes</h2>
+  <p class="sub">Both prototypes share one core that is checked against the Python reference. They go beyond the paper in some features, such as photo input and report history, which are not evaluated in it.</p>
+  <div class="prod">
+    <div class="prod-text"><span class="tag">Web app</span><h3>Runs entirely in your browser</h3>
+      <ul class="ticks"><li>Tesseract.js OCR, rules, optional ONNX privacy models — the report never leaves the tab (CSP: self only).</li>
+        <li>Interactive donut and range gauges; correct a misread value and the rules re-flag it.</li>
+        <li>Original and protected text <b>side by side</b>: show a hidden part again or hide any selection.</li>
+        <li><b>My reports</b>: passphrase-encrypted history (AES-GCM) with pseudonymous person IDs and per-test <b>trends</b>.</li>
+        <li><b>Doctor-visit summary</b>: printable, no personal details.</li></ul>
+      <a class="btn accent" href="app/">▶ Launch web app</a></div>
+    <div class="shots">
+      <figure><img src="assets/screens/web_home.jpg" alt="Web app home" data-zoom><figcaption>Home</figcaption></figure>
+      <figure><img src="assets/screens/web_summary.jpg" alt="Web app summary" data-zoom><figcaption>Summary with interactive donut</figcaption></figure>
+      <figure><img src="assets/screens/web_privacy.jpg" alt="Side-by-side privacy view" data-zoom><figcaption>Side-by-side privacy view</figcaption></figure>
+    </div>
+  </div>
+  <div class="prod rev">
+    <div class="prod-text"><span class="tag">Android app</span><h3>Offline by construction</h3>
+      <ul class="ticks"><li>No INTERNET permission — Android itself blocks any upload; no camera or storage permission; photo deleted after reading.</li>
+        <li>ML Kit (Latin) + Tesseract (ben+eng) with tilt-corrected row rebuilding.</li>
+        <li>All three models on the phone (ONNX Runtime + the Hugging Face tokenizer), loaded once from a folder you pick — no storage permission.</li>
+        <li>Leak rate equal to the server on 1,100 test documents; median 262 ms per report on a Galaxy S23 Ultra.</li>
+        <li>Kotlin core byte-identical to Python on 909 texts; on-phone self-test, leak test and speed test.</li></ul></div>
+    <div class="shots phone2">
+      <figure><img src="assets/screens/screen_phone_privacy.jpg" alt="Phone privacy view with the on-phone models active" data-zoom><figcaption>Privacy view on the S23 with the on-phone models: identifiers become tags, the medicine and dose stay visible</figcaption></figure>
+      <figure><img src="assets/screens/screen_phone_summary.jpg" alt="Phone summary screen in Bengali" data-zoom><figcaption>Summary with “how this was made” provenance (Bengali note without lab rows)</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ LIVE DEMO -->
+<section class="band" id="demo">
+  <div class="wrap">
+    <h2>Live demo</h2>
+    <p class="sub">The real pipeline core (format rules, lab parser, flags, template) running in this page. Nothing is sent anywhere. Samples are invented; the page does not load the PII encoders, so names inside sentences are not hidden here. Please do not paste a real report.</p>
+    <div class="demo card">
+      <div class="demo-h">
+        <label>Sample <select id="d-sample"></select></label>
+        <div class="toggle" id="d-lang"><button class="on" data-l="bn">বাংলা</button><button data-l="en">English</button></div>
+        <button class="btn accent sm" id="d-run">Run ▸</button>
+      </div>
+      <div class="grid3">
+        <div><h4>Report text <small>(editable)</small></h4><textarea id="d-text" spellcheck="false"></textarea></div>
+        <div><h4>Protected text</h4><div id="d-chips" class="chips small"></div><pre id="d-red" class="mono"></pre></div>
+        <div><h4>Results &amp; explanation</h4><div id="d-labs"></div><div id="d-exp" class="exp"></div></div>
+      </div>
+      <p class="mu small" id="d-time"></p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap narrow" id="limits">
+  <h2>Limitations</h2>
+  <ul class="ticks warn">
+    <li>Every identifier is synthetic. The zero leak describes a controlled test, not clinical use.</li>
+    <li>The results refer to typed text. Reading photographs was not evaluated.</li>
+    <li>The 700 MB budget covers storage only. The app used 2.0 GB of memory on one flagship phone, so low-cost phones remain untested.</li>
+    <li>The real clinical spans come from the test split of the corpus that also trained the tagger.</li>
+  </ul>
+  <div class="card tint">No real patient data were used. This is a research prototype and gives no diagnosis or treatment advice.</div>
+</section>
+
+<section class="band" id="citation">
+  <div class="wrap narrow">
+    <h2>Citation</h2>
+    <p class="mu small">The entry will be completed when the paper is published.</p>
+    <div class="bib"><button class="btn sm" id="copy-bib">Copy</button><pre id="bib">@unpublished{dey2027deidentification,
+  title  = {Privacy-Preserving On-Device De-identification and Code-Mixed
+            Medicine Recognition for Bengali Health Reports with
+            Quantized Encoders},
+  author = {Dey, Samrat Kumar and Howlader, Arpita},
+  note   = {Conditionally accepted at IEEE ICEEICT 2027},
+  year   = {2027},
+  url    = {https://cimilab.github.io/Bangla_DeID/}
+}</pre></div>
+  </div>
+</section>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <p><img src="assets/logo.svg" width="22" height="22" alt=""> <b>BanglaDeID</b> · a research prototype, not medical advice.</p>
+</div></footer>
+
+<div class="lightbox" id="lightbox" hidden><img alt="Expanded figure"><button aria-label="Close">×</button></div>
+<script type="module" src="js/site.js"></script>
+</body>
+</html>
