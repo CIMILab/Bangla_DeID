@@ -1,0 +1,107 @@
+// All numbers come from the revised ICEEICT 2027 manuscript and its experiment logs.
+export const TABLES = {
+  data: {
+    caption: "Evaluation sets. No licensed or data-use-agreement corpora; every identifier is invented.",
+    cols: ["Set", "Docs", "Used for"],
+    rows: [
+      ["Bangla-HealthNER train / val / test", "31,783", "NER training and test"],
+      ["Synthetic dev (vocabulary A)", "300", "threshold and setting selection"],
+      ["Synthetic held-out (vocabulary B)", "300", "de-identification (1,892 identifier spans, 452 lab rows)"],
+      ["Real text + surrogate identifiers", "400", "de-identification on real language (200 PMC-Patients + 200 HealthNER posts, 2,000 spans)"],
+      ["In-sentence names (dev / test)", "400 / 400", "model-only privacy, quantization (unlabelled names inside sentences)"],
+    ],
+  },
+  deid: {
+    caption: "De-identification: identifier leak and clinical over-redaction (%, bootstrap 95% CI). Thresholds chosen on the development set.",
+    cols: ["System (threshold)", "Leak, held-out", "Over-red., held-out", "Leak, real", "Over-red., real"],
+    num: [1, 2, 3, 4],
+    rows: [
+      ["Rules only", "53.6 [53.1, 54.1]", "0.0", "60.0", "0.0"],
+      ["OpenMed PII (0.5)", "10.3 [9.0, 11.6]", "8.4", "5.5 [4.7, 6.5]", "36.9"],
+      ["Hybrid (0.5)", "0.6 [0.3, 1.1]", "8.4", "0.2 [0.1, 0.4]", "36.9"],
+      ["+ protect (0.5)", "0.6", "0.0", "0.2", "6.2"],
+      ["+ protect (0.3) — chosen", "0.0 [0, 0]", "0.1", "0.0 [0, 0]", "6.9"],
+    ],
+    hl: 4,
+  },
+  e1: {
+    caption: "Appendix Table. OpenMed PII models alone on the development set.",
+    cols: ["Route (threshold)", "Leak [95% CI]", "Docs with leak", "Over-red."],
+    num: [1, 2, 3],
+    rows: [
+      ["English model (0.5)", "23.6 [21.3, 25.8]", "79%", "6.8"], ["Bengali model (0.5)", "28.8 [27.2, 30.5]", "93%", "14.1"],
+      ["By script (0.3)", "9.5 [8.4, 10.7]", "53%", "16.3"], ["By script (0.5)", "12.2 [11.0, 13.4]", "62%", "7.9"],
+      ["By script (0.7)", "19.9 [18.5, 21.2]", "85%", "4.0"],
+    ],
+  },
+  ner: {
+    caption: "Bangla-HealthNER test (exact span, ×100; mean ± SD over three seeds; † one seed; ‡ from a rescoring run, micro-F1 57.33). Published BanglishBERT micro-F1: 56.13.",
+    cols: ["Model (params)", "Micro F1", "Medicine F1", "Medicine recall (Bengali script)", "Dosage F1"],
+    num: [1, 2, 3, 4],
+    rows: [
+      ["OpenMed PII, Bengali (278M)", "58.71 ± 0.84", "83.97 ± 0.53", "81.83 ± 0.36", "44.91 ± 1.09"],
+      ["XLM-R base (277M)", "58.67 ± 0.75", "84.23 ± 0.83", "82.31 ± 0.86", "45.18 ± 1.89"],
+      ["BanglishBERT (110M) — exported", "57.81 ± 0.40", "83.03 ± 0.33", "80.77 ± 0.50", "45.29 ± 1.43"],
+      ["BanglaBERT (110M) †", "55.75", "81.83", "83.36", "43.13"],
+      ["XLM-R, LoRA r=16 †", "49.93", "78.54", "75.61", "36.82"],
+      ["BanglishBERT FP32, seed 42 †", "57.41", "82.70", "81.1", "46.1"],
+      ["BanglishBERT INT8, seed 42 † (106 MB)", "57.32", "82.50", "81.8 ‡", "45.4"],
+    ],
+    hl: 2,
+  },
+  e18: {
+    caption: "Exported INT8 tagger, entity-level scores per type on the 3,179 test posts (exact span).",
+    cols: ["Entity type", "Precision", "Recall", "F1", "Gold mentions"],
+    num: [1, 2, 3, 4],
+    rows: [
+      ["Specialist", "0.832", "0.863", "0.847", "687"], ["Medicine", "0.805", "0.847", "0.825", "1,852"], ["Age", "0.759", "0.769", "0.764", "554"],
+      ["Medical Procedure", "0.551", "0.666", "0.603", "308"], ["Dosage", "0.416", "0.499", "0.454", "747"],
+      ["Health Condition", "0.421", "0.485", "0.451", "786"], ["Symptom", "0.391", "0.455", "0.420", "3,528"],
+      ["Micro average", "0.542", "0.609", "0.573", "8,462"],
+    ],
+  },
+  phone: {
+    caption: "On-phone leak test (Galaxy S23 Ultra) vs. server, same 1,100 documents and metric (%; Med./lab hit = phone / server). *English INT8 except attention, replaced.",
+    cols: ["Set (n)", "Leak, phone", "Leak, server", "Med./lab hit", "Same spans"],
+    num: [1, 2],
+    rows: [
+      ["Held-out (300)", "0.0", "0.0", "0.0 / 0.0", "300 / 300"],
+      ["Real (400)", "0.0", "0.0", "3.1 / 3.8", "398 / 400"],
+      ["In-sentence names (400)", "0.75", "0.75", "3.8 / 3.8", "399 / 400"],
+      ["In-sentence, first choice*", "15.5", "1.0", "3.1 / 3.1", "297 / 400"],
+    ],
+    hl: 2,
+  },
+  phonespeed: {
+    caption: "Galaxy S23 Ultra (Android 16, 8 cores), shipped configuration, 4 threads.",
+    cols: ["Measure", "Value"],
+    rows: [
+      ["Per report, all three models (median / p90)", "262 / 524 ms"], ["of which models", "260 ms"],
+      ["Rules + template (no models)", "0.96 ms"], ["Model loading", "3–4 s"],
+      ["Model folder on the phone", "900 MB"], ["App memory (PSS)", "2.0 GB"],
+      ["Self-test: token ids", "identical (3 models)"], ["Self-test: word labels", "identical (both PII models); tagger 1.1% differ"],
+    ],
+  },
+  hidden: {
+    caption: "Clinical spans hidden by the deployed configuration (server output).",
+    cols: ["Gold spans", "n", "Untouched", "Partly hidden", "Fully hidden"], num: [1, 2, 3, 4],
+    rows: [["Real text, medicine", "112", "108 (96.4%)", "3 (2.7%)", "1 (0.9%)"], ["Real text, dosage", "48", "46 (95.8%)", "2 (4.2%)", "0 (0.0%)"],
+      ["Real text, both", "160", "154 (96.2%)", "5 (3.1%)", "1 (0.6%)"], ["Held-out reports, all", "998", "998 (100%)", "0 (0.0%)", "0 (0.0%)"]],
+    hl: 0,
+  },
+  size: {
+    caption: "Size of the two PII models (MB, 1 MB = 2^20 bytes). The 106 MB medicine tagger is not included.",
+    cols: ["Variant (Bengali / English)", "Bengali", "English", "Total", "Within 700 MB"], num: [1, 2, 3],
+    rows: [["FP32", "1,063", "539", "1,602", "no"], ["INT8, full or reduced range", "322", "164", "486", "yes"], ["INT8 without attention", "349", "177", "526", "yes"],
+      ["INT8 embedding / INT8 without attention (first choice)", "511", "177", "689", "yes"], ["INT8 embedding, both (tested on the phone)", "511", "258", "770", "no"],
+      ["INT8 embedding, both + English FP16", "511", "177", "688", "yes"]],
+    hl: 5,
+  },
+  impl: {
+    caption: "Implementation settings.", cols: ["Component", "Setting"],
+    rows: [["PII models", "OpenMed PII: Bengali (278.6M stored parameters) and English (141.4M, released as 44M); routed by script; union with rules"],
+      ["Medicine tagger", "BanglishBERT, BIO on first sub-word, 4 epochs, batch 32, learning rate 3e-5, max 256 sub-words, 3 seeds"],
+      ["Statistics", "bootstrap intervals (2,000 resamples), McNemar, Welch t, rule of three"],
+      ["Phone", "Kotlin; no network permission; ONNX Runtime; Samsung Galaxy S23 Ultra"], ["Web", "JavaScript core, ONNX Runtime Web; runs inside the browser tab"]],
+  },
+};
